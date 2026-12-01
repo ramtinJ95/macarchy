@@ -1,13 +1,16 @@
 import AppKit
-import ThemeCore
 
 @MainActor
 final class PopupFocusBorder: NSView {
+  /// Window-local viewer decoration is independent of the desktop provider's
+  /// configurable visible thickness. Preserve the accepted six-point default.
+  private static let defaultWidth: CGFloat = 6
+
   var accent: NSColor {
     didSet { updateFocus() }
   }
 
-  init(accent: NSColor, width: CGFloat = CGFloat(BordersPalette.width)) {
+  init(accent: NSColor, width: CGFloat = PopupFocusBorder.defaultWidth) {
     self.accent = accent
     super.init(frame: .zero)
     wantsLayer = true

@@ -5,6 +5,13 @@ import Testing
 
 @MainActor
 struct PopupFocusBorderTests {
+  @Test func viewerOutlineKeepsSixPointDefaultAndMenuCanUseThree() {
+    let viewer = PopupFocusBorder(accent: .systemBlue)
+    let menu = PopupFocusBorder(accent: .systemBlue, width: 3)
+    #expect(viewer.layer?.borderWidth == 6)
+    #expect(menu.layer?.borderWidth == 3)
+  }
+
   @Test func outlineDoesNotInterceptPopupControls() {
     let root = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 160))
     let button = NSButton(frame: NSRect(x: 20, y: 20, width: 100, height: 32))
