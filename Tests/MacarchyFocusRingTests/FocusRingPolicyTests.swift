@@ -105,8 +105,7 @@ private typealias Bit = FocusTargetPolicy.Bit
     }
   }
 
-  @Test func outlineStrokeCentersOnTargetEdgesOnSecondaryDisplays() {
-    #expect(OutlineGeometry.width == 6)
+  @Test func outlineStrokeIsFullyOutsideTargetEdgesOnSecondaryDisplays() {
     let primary = CGRect(x: 0, y: 0, width: 1440, height: 900)
     let cases: [(server: CGRect, appKit: CGRect)] = [
       // Display left of the primary: negative global x.
@@ -123,13 +122,22 @@ private typealias Bit = FocusTargetPolicy.Bit
     for (server, appKit) in cases {
       let target = OutlineGeometry.appKitRect(fromWindowServer: server, primaryScreenFrame: primary)
       #expect(target == appKit)
-      let frame = OutlineGeometry.outlineFrame(around: target)
-      #expect(frame == target.insetBy(dx: -3, dy: -3))
-      let bounds = CGRect(origin: .zero, size: frame.size)
-      let stroke = OutlineGeometry.strokeRect(in: bounds)
-      // Outer edge is the panel edge; the centerline is the target edge.
-      #expect(stroke.insetBy(dx: -3, dy: -3) == bounds)
-      #expect(stroke == CGRect(origin: CGPoint(x: 3, y: 3), size: target.size))
+      for width: CGFloat in [1, 2.5, 5] {
+        let frame = OutlineGeometry.outlineFrame(around: target, width: width)
+        #expect(frame == target.insetBy(dx: -width, dy: -width))
+        let bounds = CGRect(origin: .zero, size: frame.size)
+        let stroke = OutlineGeometry.strokeRect(in: bounds, width: width)
+        // Outer edge is the panel edge; inner edge is exactly the target edge.
+        #expect(stroke.insetBy(dx: -width / 2, dy: -width / 2) == bounds)
+        #expect(stroke.insetBy(dx: width / 2, dy: width / 2).size == target.size)
+        let inner = stroke.insetBy(dx: width / 2, dy: width / 2)
+        #expect(inner.offsetBy(dx: frame.minX, dy: frame.minY) == target)
+        let radius = OutlineGeometry.pathRadius(for: stroke, cornerRadius: 9, width: width)
+        #expect(radius - width / 2 == 9)
+        // Corner centres are concentric with the window's native rounded corner.
+        #expect(frame.minX + stroke.minX + radius == target.minX + 9)
+        #expect(frame.minY + stroke.minY + radius == target.minY + 9)
+      }
     }
   }
 
@@ -140,7 +148,9 @@ private typealias Bit = FocusTargetPolicy.Bit
       (CGRect(x: 0, y: 0, width: 400, height: 4), 2),
       (.zero, 0),
     ]
-    for (rect, radius) in cases { #expect(OutlineGeometry.pathRadius(for: rect) == radius) }
+    for (rect, radius) in cases {
+      #expect(OutlineGeometry.pathRadius(for: rect, width: 0) == radius)
+    }
   }
 
   @Test func orderingRepeatsOnlyWhenStackMayHaveChanged() {
@@ -216,10 +226,10 @@ private typealias Bit = FocusTargetPolicy.Bit
     }
     #expect(OutlineGeometry.resolvedCornerRadius(16) == 16)
     let rect = CGRect(x: 0, y: 0, width: 400, height: 300)
-    #expect(OutlineGeometry.pathRadius(for: rect, cornerRadius: 16) == 16)
-    #expect(OutlineGeometry.pathRadius(for: rect, cornerRadius: 0) == 9)
+    #expect(OutlineGeometry.pathRadius(for: rect, cornerRadius: 16, width: 5) == 18.5)
+    #expect(OutlineGeometry.pathRadius(for: rect, cornerRadius: 0, width: 5) == 11.5)
     let narrow = CGRect(x: 0, y: 0, width: 10, height: 40)
-    #expect(OutlineGeometry.pathRadius(for: narrow, cornerRadius: 16) == 5)
+    #expect(OutlineGeometry.pathRadius(for: narrow, cornerRadius: 16, width: 5) == 5)
   }
 
   private func window(

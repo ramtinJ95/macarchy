@@ -132,9 +132,17 @@ struct LeanFocusServiceTests {
       label: LeanFocusService.label, stateRoot: configuration.stateRoot,
       pid: getpid(), started: started,
       executablePath: try #require(LeanFocusServiceConfiguration.physicalPath(path)),
-      generationID: palette.generationID, accent: palette.accent)
+      generationID: palette.generationID, accent: palette.accent, width: palette.width)
     #expect(
       record.matches(configuration: configuration, processID: getpid(), palette: palette))
+    #expect(
+      !record.matches(
+        configuration: configuration, processID: getpid(),
+        palette: .init(
+          generationID: palette.generationID, themeID: "theme", accent: palette.accent, width: 2)))
+    var legacy = record
+    legacy.width = nil
+    #expect(!legacy.matches(configuration: configuration, processID: getpid(), palette: palette))
     #expect(
       !record.matches(
         configuration: configuration, processID: getpid() + 1, palette: palette))
@@ -145,7 +153,7 @@ struct LeanFocusServiceTests {
     let reused = LeanFocusRuntime(
       label: LeanFocusService.label, stateRoot: configuration.stateRoot,
       pid: getpid(), started: started + 1, executablePath: path,
-      generationID: palette.generationID, accent: palette.accent)
+      generationID: palette.generationID, accent: palette.accent, width: palette.width)
     #expect(
       !reused.matches(configuration: configuration, processID: getpid(), palette: palette))
     let otherRoot = LeanFocusServiceConfiguration(

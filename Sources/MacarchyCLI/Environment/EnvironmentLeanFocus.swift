@@ -99,7 +99,7 @@ struct EnvironmentLeanRuntime: Sendable {
             throw EnvironmentLifecycleError.drift("lean palette/process acknowledgement is stale")
           }
           return
-            "Owned lean PID/start identity and canonical generation \(palette.generationID)/accent \(palette.accent) match; not heartbeat, pixel or exact-focus proof. Physical/display/Spaces/app/soak limits remain."
+            "Owned lean PID/start identity and canonical generation \(palette.generationID)/accent \(palette.accent)/visible width \(palette.width) pt match; not heartbeat, pixel or exact-focus proof. Physical/display/Spaces/app/soak limits remain."
         } catch { last = String(describing: error) }
         if settle, attempt < 29 { Thread.sleep(forTimeInterval: 0.1) }
       }

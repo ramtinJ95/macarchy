@@ -79,6 +79,7 @@ struct EnvironmentPlanCommandTests {
       (report["rendered_artifacts"] as? [String: String])?.keys.sorted()
         == [
           "atuin/config.toml", "bat/config", "borders/bordersrc", "btop/btop.conf",
+          "focus-ring/options.json",
           "kitty/kitty.conf",
           "starship/behavior.toml",
           "yazi/theme.toml", "yazi/yazi.toml", "zsh/.zshrc",

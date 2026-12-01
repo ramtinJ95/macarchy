@@ -2,7 +2,6 @@ import CoreGraphics
 import ThemeCore
 
 enum OutlineGeometry {
-  static let width = CGFloat(BordersPalette.width)
   /// JankyBorders 1.9.0's fallback for missing or non-positive native radii.
   static let defaultCornerRadius: CGFloat = 9
 
@@ -20,19 +19,20 @@ enum OutlineGeometry {
       width: rect.width, height: rect.height)
   }
 
-  /// The outline window extends half a stroke width beyond the target on every side.
-  static func outlineFrame(around target: CGRect) -> CGRect {
-    target.insetBy(dx: -width / 2, dy: -width / 2)
+  /// The whole stroke lies outside the target; the panel remains below it.
+  static func outlineFrame(around target: CGRect, width: CGFloat) -> CGRect {
+    target.insetBy(dx: -width, dy: -width)
   }
 
-  /// The stroke is centered on the target edge; the inner half is occluded by the
-  /// target because the outline panel is ordered below it.
-  static func strokeRect(in bounds: CGRect) -> CGRect {
+  /// Centreline lies half a width outside the target, with no hidden half-stroke.
+  static func strokeRect(in bounds: CGRect, width: CGFloat) -> CGRect {
     bounds.insetBy(dx: width / 2, dy: width / 2)
   }
 
-  static func pathRadius(for rect: CGRect, cornerRadius: CGFloat = defaultCornerRadius) -> CGFloat {
-    max(0, min(resolvedCornerRadius(cornerRadius), rect.width / 2, rect.height / 2))
+  static func pathRadius(
+    for rect: CGRect, cornerRadius: CGFloat = defaultCornerRadius, width: CGFloat
+  ) -> CGFloat {
+    max(0, min(resolvedCornerRadius(cornerRadius) + width / 2, rect.width / 2, rect.height / 2))
   }
 }
 

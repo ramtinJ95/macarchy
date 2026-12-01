@@ -188,7 +188,7 @@ package struct BordersService: Sendable {
       throw BordersServiceError.blocked("service identity changed during the appearance request")
     }
     return
-      "Borders' client returned success for the canonical palette request; native settings and rendered pixels have no readback"
+      "Borders' client returned success for the canonical palette/visible width \(palette.width) pt request; native settings and rendered pixels have no readback"
   }
 
   private func mutate(_ action: String, expectedRunning: Bool) throws {

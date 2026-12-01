@@ -99,7 +99,7 @@ extension PortableProfile {
       .init(\.sketchyBar),
       .init(\.environment.scripts),
       .init(\.environment.macOSLook),
-      .init(\.environment.focusRing),
+      .init(\.environment.focusRingOptions),
       .init(\.environment.terminal),
       .init(\.environment.kitty),
       .init(\.environment.shell),
