@@ -16,10 +16,14 @@ MISSING_DEFAULTS["kitty"] = "drifted"
 q = shlex.quote
 
 
-def profile(provider):
+def profile(provider, width=5):
     if provider not in ("lean", "disabled"):
         raise ValueError("This journey does not install or adopt Borders.")
-    return v.profile_toml([("focus_ring", provider)] + [(name, "disabled") for name in DISABLED])
+    if not isinstance(width, (int, float)) or isinstance(width, bool) or not 1 <= width <= 5:
+        raise ValueError("Focus width must be between 1 and 5 points.")
+    return v.profile_toml([("focus_ring", provider)] + [(name, "disabled") for name in DISABLED]).replace(
+        '[focus_ring]\nprovider = "' + provider + '"',
+        '[focus_ring]\nprovider = "' + provider + '"\nwidth = ' + str(width))
 
 
 def assess_runtime(before, after, *, changed_theme=False):
@@ -32,6 +36,15 @@ def assess_runtime(before, after, *, changed_theme=False):
             failures.append("canonical theme generation did not change")
         if (before.get("accent"), after.get("accent")) != ("#cba6f7", "#7aa2f7"):
             failures.append("the helper did not acknowledge the expected canonical accents")
+    return failures
+
+
+def assess_width(before, after, expected):
+    failures = assess_runtime(before, after)
+    if any(before.get(key) != after.get(key) for key in ("generationID", "accent")):
+        failures.append("width apply changed the canonical theme")
+    if before.get("width") != 5 or after.get("width") != expected:
+        failures.append("the helper did not acknowledge the configured visible width")
     return failures
 
 
@@ -147,8 +160,8 @@ def run_journey(client, record, evidence, report, upgrade=None):
             raise v.Failed(name + " reported blocked/adoption state; no auto-approval")
         return value
 
-    def write_profile(provider, first=False):
-        encoded = base64.b64encode(profile(provider).encode()).decode()
+    def write_profile(provider, first=False, width=5):
+        encoded = base64.b64encode(profile(provider, width).encode()).decode()
         sh("profile-" + provider,
            ("set -C; " if first else "") + "printf %s " + q(encoded)
            + " | /usr/bin/base64 -D > " + q(path))
@@ -224,6 +237,26 @@ def run_journey(client, record, evidence, report, upgrade=None):
         section["theme_failures"] = assess_runtime(before, changed, changed_theme=True)
         if section["theme_failures"]:
             raise v.Failed("; ".join(section["theme_failures"]))
+
+        # Profile intent alone must drift, then environment apply must publish
+        # width through its generation pointer without restarting the helper.
+        write_profile("lean", width=2.5)
+        drifted = cli("width-unapplied-doctor", "environment", "doctor", "--profile", path,
+                      *flags, expected=1)
+        if drifted.get("generation", {}).get("status") != "drifted":
+            raise v.Failed("unapplied width edit did not report environment generation drift")
+        unchanged = runtime("width-before-apply")
+        if unchanged != changed:
+            raise v.Failed("editing the profile changed the running helper before apply")
+        section["width_apply"] = cli("width-apply", "environment", "apply", "--profile", path, *flags)
+        doctor("width-applied-doctor")
+        resized = runtime("width-after-apply")
+        section["width_failures"] = assess_width(changed, resized, 2.5)
+        if section["width_failures"]:
+            raise v.Failed("; ".join(section["width_failures"]))
+        section["visible_width"] = {"before": changed["width"], "after": resized["width"],
+                                    "same_process": True, "pixels": "not measured"}
+        changed = resized
 
         if upgrade is not None:
             upgrade(sh, cli, runtime, root)

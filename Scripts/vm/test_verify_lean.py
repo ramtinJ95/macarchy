@@ -41,6 +41,19 @@ class LeanJourneyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             lean.profile("borders")
 
+    def test_width_profile_and_live_acknowledgement_are_explicit(self):
+        self.assertEqual(tomllib.loads(lean.profile("lean"))["focus_ring"]["width"], 5)
+        self.assertEqual(tomllib.loads(lean.profile("lean", 2.5))["focus_ring"]["width"], 2.5)
+        for invalid in (0, 5.1, float("nan"), "5", True):
+            with self.assertRaises(ValueError):
+                lean.profile("lean", invalid)
+        before = {"pid": 1, "started": 2, "executablePath": "/helper",
+                  "generationID": "g", "accent": "#abcdef", "width": 5}
+        after = dict(before, width=2.5)
+        self.assertEqual(lean.assess_width(before, after, 2.5), [])
+        for bad in (dict(after, pid=3), dict(after, width=5), dict(after, generationID="other")):
+            self.assertTrue(lean.assess_width(before, bad, 2.5))
+
     def test_claim_is_separate_from_preview_and_not_hardware_parity(self):
         self.assertIn("lean", verify.JOURNEYS)
         self.assertIn("No new physical", verify.JOURNEYS["lean"]["claim"])
