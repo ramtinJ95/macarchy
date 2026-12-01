@@ -7,6 +7,15 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
+### Changed
+
+- Lean focus rings now draw their entire stroke outside the focused window,
+  following its rounded corners. Configure visible thickness with `[focus_ring]
+  width` (1–5 points; default 5). Environment apply updates a running lean helper
+  without restarting; JankyBorders receives twice the configured visible width.
+
 ## [0.18.2] - 2026-11-26
 
 ### Fixed
