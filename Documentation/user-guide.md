@@ -1302,6 +1302,31 @@ sidebar, focused-row and selection backgrounds; built-in mappings retain Herdr's
 native theme colors. After upgrading Macarchy, select the theme again to regenerate
 its palette and live-reload Herdr. Installation alone does not activate a theme.
 
+### Focus-ring thickness
+
+```toml
+[focus_ring]
+provider = "lean" # opt-in; "borders" is still the default
+width = 5         # visible thickness in points; finite numeric 1–5, including fractions
+```
+
+Lean draws the whole stroke outside the focused window, with its inner edge
+following the window's rounded corner. The 5 pt maximum fits the default yabai
+window gap; smaller custom gaps or display edges may still occlude the ring.
+JankyBorders receives twice this value as its native `width`, because half of its
+centred stroke is hidden beneath the window. No permission change is needed.
+
+After editing the default profile, review `macarchy environment plan`, then run
+`macarchy environment apply` and `macarchy environment doctor`. Add
+`--profile /path/to/profile.toml` to each for a custom profile. Machine-profile
+layering uses `macarchy setup plan` / `macarchy setup apply` as usual.
+Merely editing the profile does not change the ring. Apply publishes the existing
+environment generation; lean observes it on its 0.25 s palette check and resizes
+in place without restarting. Borders uses its existing live appearance request.
+Old helper executables are repaired through the existing apply/upgrade path.
+Preview uses the applied width, or 5 pt when no width artifact exists yet; it
+does not read unapplied profile edits. Invalid widths fail rather than clamp.
+
 Put `keybindings.skhdrc` beside this profile to replace or add selected bindings:
 
 ```text

@@ -11,9 +11,12 @@ package struct LeanFocusRuntime: Codable, Equatable, Sendable {
   package let executablePath: String
   package let generationID: String
   package let accent: String
+  /// Absent in older receipts; they must not attest to the new width contract.
+  package var width: Double? = nil
 
   package static func publish(
-    configuration: LeanFocusServiceConfiguration, generationID: String, accent: String
+    configuration: LeanFocusServiceConfiguration, generationID: String, accent: String,
+    width: Double = FocusRingProfileOptions.defaultWidth
   ) throws {
     guard let identity = ProcessIdentity.observe(getpid()),
       let physical = LeanFocusServiceConfiguration.physicalPath(identity.executablePath),
@@ -22,7 +25,7 @@ package struct LeanFocusRuntime: Codable, Equatable, Sendable {
     let value = Self(
       label: LeanFocusService.label, stateRoot: configuration.stateRoot,
       pid: identity.pid, started: identity.started, executablePath: physical,
-      generationID: generationID, accent: accent)
+      generationID: generationID, accent: accent, width: width)
     let parent = try PinnedFilesystem.openDirectory(
       at: configuration.runtimeURL.deletingLastPathComponent())
     defer { Darwin.close(parent) }
@@ -93,6 +96,6 @@ package struct LeanFocusRuntime: Codable, Equatable, Sendable {
       && executablePath == configuration.currentExecutablePath
       && processExecutablePath(pid).flatMap(LeanFocusServiceConfiguration.physicalPath)
         == executablePath
-      && generationID == palette.generationID && accent == palette.accent
+      && generationID == palette.generationID && accent == palette.accent && width == palette.width
   }
 }

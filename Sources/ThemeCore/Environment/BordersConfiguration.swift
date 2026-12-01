@@ -5,7 +5,9 @@ package enum BordersConfiguration {
 
   /// Native Borders invokes this at startup. It reads the authoritative pointer;
   /// the environment generation intentionally contains no copied palette.
-  package static func contents(stateRoot: URL) -> String {
+  package static func contents(
+    stateRoot: URL, width: Double = FocusRingProfileOptions.defaultWidth
+  ) -> String {
     let themePath = DesktopShellSyntax.literal(
       StateLayout(root: stateRoot).currentThemeArtifact(ThemeRenderer.themeOutputPath).path)
     return """
@@ -21,7 +23,7 @@ package enum BordersConfiguration {
       case "$color" in
         *[!0-9a-fA-F]*) echo 'Borders: canonical accent is not hexadecimal' >&2; exit 1 ;;
       esac
-      exec \(BordersService.executableURL.path) "active_color=0xff$color" \(BordersPalette.appearanceArguments.joined(separator: " "))
+      exec \(BordersService.executableURL.path) "active_color=0xff$color" \(BordersPalette.appearanceArguments(width: width).joined(separator: " "))
 
       """
   }

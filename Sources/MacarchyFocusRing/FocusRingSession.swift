@@ -77,6 +77,7 @@ final class FocusRingSession {
     self.palette = palette
     let outline = OutlineView(frame: .zero)
     outline.color = palette.color
+    outline.width = CGFloat(palette.width)
     self.outline = outline
     panel = FocusRingSession.makePanel(showing: outline)
   }
@@ -278,6 +279,7 @@ final class FocusRingSession {
         guard try PaletteState.pointerStamp(root: root) != palette.stamp else { return false }
         palette = try PaletteState.load(root: root)
         outline.color = palette.color
+        outline.width = CGFloat(palette.width)
         return true
       }
       retryPolicy.paletteSucceeded()
@@ -306,7 +308,8 @@ final class FocusRingSession {
   private func publishPalette() throws {
     guard let configuration = managedConfiguration else { return }
     try LeanFocusRuntime.publish(
-      configuration: configuration, generationID: palette.generationID, accent: palette.accent)
+      configuration: configuration, generationID: palette.generationID, accent: palette.accent,
+      width: palette.width)
   }
 
   /// Bounds, frame, level, ordering and record for an already selected target.
@@ -319,7 +322,8 @@ final class FocusRingSession {
       throw FocusRingError("no primary screen")
     }
     let frame = OutlineGeometry.outlineFrame(
-      around: OutlineGeometry.appKitRect(fromWindowServer: bounds, primaryScreenFrame: primary))
+      around: OutlineGeometry.appKitRect(fromWindowServer: bounds, primaryScreenFrame: primary),
+      width: CGFloat(palette.width))
     // Capture eligibility before any public frame update or order. On first
     // show and on resize, AppKit's deferred window backing is not yet published
     // to the window server (GetWindowBounds reports zero size right after the
@@ -528,19 +532,29 @@ final class FocusRingSession {
   }
 }
 
-/// The canonical palette as last read, plus the theme pointer's link target.
+/// The canonical palette/width as last read, stamped by both authoritative pointers.
 private struct PaletteState {
-  let stamp: String
+  struct Stamp: Equatable {
+    let theme: String
+    let environment: String?
+  }
+  let stamp: Stamp
   let generationID: String
   let accent: String
   let color: CGColor
+  let width: Double
 
-  static func pointerStamp(root: URL) throws -> String {
+  static func pointerStamp(root: URL) throws -> Stamp {
     let pointer = StateLayout(root: root).currentTheme
     guard let target = SymbolicLink.target(of: pointer) else {
       throw FocusRingError("cannot read theme pointer \(pointer.path) (errno \(errno))")
     }
-    return target
+    let environment = StateLayout(root: root).environment.appending(path: "current")
+    let environmentTarget = SymbolicLink.target(of: environment)
+    guard environmentTarget != nil || errno == ENOENT else {
+      throw FocusRingError("cannot read environment pointer \(environment.path) (errno \(errno))")
+    }
+    return Stamp(theme: target, environment: environmentTarget)
   }
 
   /// Stamped before the read so a concurrent swap is seen at the next check.
@@ -553,7 +567,7 @@ private struct PaletteState {
     let (red, green, blue) = accent.components
     return Self(
       stamp: stamp, generationID: palette.generationID, accent: palette.accent,
-      color: CGColor(srgbRed: red, green: green, blue: blue, alpha: 1))
+      color: CGColor(srgbRed: red, green: green, blue: blue, alpha: 1), width: palette.width)
   }
 }
 
@@ -568,6 +582,10 @@ private final class OutlineView: NSView {
     didSet { needsDisplay = true }
   }
 
+  var width = CGFloat(FocusRingProfileOptions.defaultWidth) {
+    didSet { needsDisplay = true }
+  }
+
   var cornerRadius = OutlineGeometry.defaultCornerRadius {
     didSet { needsDisplay = true }
   }
@@ -578,12 +596,12 @@ private final class OutlineView: NSView {
     guard let context = NSGraphicsContext.current?.cgContext else { return }
     // Clear first so a resize or theme change leaves no stale outline pixels.
     context.clear(bounds)
-    let rect = OutlineGeometry.strokeRect(in: bounds)
-    let radius = OutlineGeometry.pathRadius(for: rect, cornerRadius: cornerRadius)
+    let rect = OutlineGeometry.strokeRect(in: bounds, width: width)
+    let radius = OutlineGeometry.pathRadius(for: rect, cornerRadius: cornerRadius, width: width)
     context.addPath(
       CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
     context.setStrokeColor(color)
-    context.setLineWidth(OutlineGeometry.width)
+    context.setLineWidth(width)
     context.strokePath()
   }
 }

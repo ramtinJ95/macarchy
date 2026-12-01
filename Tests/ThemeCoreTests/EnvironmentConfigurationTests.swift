@@ -451,6 +451,7 @@ struct EnvironmentConfigurationTests {
     #expect(
       first.artifacts.map(\.path) == [
         "atuin/config.toml", "bat/config", "borders/bordersrc", "btop/btop.conf",
+        "focus-ring/options.json",
         "kitty/kitty.conf",
         "neovim/colors/macarchy-imported.lua", "neovim/init.lua", "neovim/lazy-lock.json",
         "neovim/lazyvim.json",

@@ -140,12 +140,19 @@ package struct EnvironmentConfigurationComposer: Sendable {
     }
 
     if scope == nil, options.focusRing != .disabled {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = [.sortedKeys]
+      artifacts.append(
+        EnvironmentConfigurationArtifact(
+          path: FocusRingProfileOptions.artifactPath,
+          data: try encoder.encode(options.focusRingOptions)))
       // Lean retains this inert artifact so an already-owned Borders entry can
       // stay reversible while its service is suspended. Fresh lean owns no Borders entry.
       artifacts.append(
         EnvironmentConfigurationArtifact(
           path: BordersConfiguration.artifactPath,
-          contents: BordersConfiguration.contents(stateRoot: stateRoot)
+          contents: BordersConfiguration.contents(
+            stateRoot: stateRoot, width: options.focusRingOptions.width)
         ))
     }
 

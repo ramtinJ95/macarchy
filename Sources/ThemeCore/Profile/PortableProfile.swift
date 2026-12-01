@@ -27,6 +27,23 @@ package enum FocusRingProviderSelection: String, Codable, Sendable, PortableProf
   package static let defaults = Self.borders
 }
 
+/// Visible focus-ring thickness in points, independent of provider stroke placement.
+package struct FocusRingProfileOptions: Codable, Equatable, Sendable, PortableProfileSection {
+  package var provider: FocusRingProviderSelection = .defaults
+  package var width: Double = defaultWidth
+  package static let defaultWidth = 5.0
+  /// A fully outside ring fits the stock five-point yabai window gap.
+  package static let widthRange: ClosedRange<Double> = 1...5
+  package static let widthMessage =
+    "focus_ring.width must be a finite number between 1 and 5 points"
+  package static let artifactPath = "focus-ring/options.json"
+  package static let defaults = Self()
+  package static let table = "focus_ring"
+  package static var fields: [PortableProfileField<Self>] {
+    [.init("provider", \.provider), .init("width", \.width)]
+  }
+}
+
 package enum TerminalProviderSelection: String, Codable, Sendable, PortableProfileProvider {
   case kitty
   case disabled
@@ -380,7 +397,11 @@ package struct MacOSLookProfile: Equatable, Sendable, PortableProfileSection {
 package struct EnvironmentProfile: Equatable, Sendable {
   package var macOSLook: MacOSLookProfile = .defaults
   package var scripts: UserScriptsProfile = .defaults
-  package var focusRing: FocusRingProviderSelection
+  package var focusRingOptions: FocusRingProfileOptions
+  package var focusRing: FocusRingProviderSelection {
+    get { focusRingOptions.provider }
+    set { focusRingOptions.provider = newValue }
+  }
   package var terminal: TerminalProviderSelection
   package var shell: ShellProviderSelection
   package var prompt: PromptProviderSelection
@@ -397,7 +418,7 @@ package struct EnvironmentProfile: Equatable, Sendable {
   package var yazi: YaziProfileOptions
 
   fileprivate static let defaults = EnvironmentProfile(
-    focusRing: .defaults,
+    focusRingOptions: .defaults,
     terminal: .defaults,
     shell: .defaults,
     prompt: .defaults,
@@ -777,7 +798,7 @@ package struct PortableProfileLoader: Sendable {
         accent: document.macOSLook?.accent ?? false,
         iconStyle: document.macOSLook?.iconStyle ?? false),
       scripts: try scripts(document.scripts, source: source, base: base),
-      focusRing: try provider(document.focusRing, source: source),
+      focusRingOptions: try focusRing(document.focusRing, source: source),
       terminal: terminal,
       shell: shell,
       prompt: prompt,
@@ -914,6 +935,19 @@ package struct PortableProfileLoader: Sendable {
         options?.nativeConfiguration,
         field: "atuin.native_configuration", base: base, source: source)
     )
+  }
+
+  private func focusRing(_ document: FocusRingDocument?, source: URL) throws
+    -> FocusRingProfileOptions
+  {
+    let width = document?.width ?? FocusRingProfileOptions.defaultWidth
+    guard width.isFinite, FocusRingProfileOptions.widthRange.contains(width) else {
+      throw PortableProfileError.invalid(source, FocusRingProfileOptions.widthMessage)
+    }
+    return FocusRingProfileOptions(
+      provider: try provider(
+        document.map { ProviderDocument(provider: $0.provider) }, source: source),
+      width: width)
   }
 
   /// An undeclared role keeps its default provider.
@@ -1188,7 +1222,7 @@ private struct PortableProfileDocument: Decodable {
   let desktop: ProviderDocument?
   let yabai: YabaiDocument?
   let topBar: ProviderDocument?
-  let focusRing: ProviderDocument?
+  let focusRing: FocusRingDocument?
   let scripts: ScriptsDocument?
   let macOSLook: MacOSLookDocument?
   let sketchyBar: SketchyBarDocument?
@@ -1268,6 +1302,11 @@ private struct KeybindingsDocument: Decodable {
   let override: String?
   let metadata: String?
   let disabled: [String]?
+}
+
+private struct FocusRingDocument: Decodable {
+  let provider: String?
+  let width: Double?
 }
 
 /// A role table whose only key is `provider`.
