@@ -7,7 +7,10 @@ physical/display/Spaces/real-app/soak or visual-parity qualification.
 
 - Exact-owned persistent launchd helper; standalone preview still caps at 300 s.
 - Stable launch path survives upgrades; stale owned processes are restartable.
-- Canonical palette acknowledgement without a helper restart.
+- Canonical palette and applied visible-width acknowledgement without a helper restart.
+- Default visible thickness 5 pt; `[focus_ring] width` accepts finite numeric 1–5 pt.
+  The full lean stroke is outside the target; the inner rounded corner follows
+  the native window corner (9 pt fallback).
 - No periodic runtime writes: startup/palette publication plus PID/start liveness,
   not a heartbeat or hung-runloop guarantee. Refusals stay stopped; logs are bounded.
 - Stopped-service diagnosis and repair, disable, re-enable and teardown.
@@ -35,6 +38,15 @@ physical/display/Spaces/real-app/soak or visual-parity qualification.
 
 Set the profile's `[focus_ring] provider = "lean"` and review `setup plan`,
 then `setup apply`. The matching `macarchy-focus-ring` must be beside `macarchy`.
+After editing width, run `macarchy environment plan` then
+`macarchy environment apply` (add `--profile /path/to/profile.toml` to each for a
+non-default profile), followed by `macarchy environment doctor`. A machine-only
+width override uses the existing `setup plan/apply --machine-profile` path instead.
+Profile edits alone do not repaint. Apply swaps the existing environment generation;
+the running helper observes it on the existing 0.25 s palette poll and resizes live,
+without a service restart. An old helper binary can still require the existing
+upgrade repair. With no applied width artifact (including older generations), the
+new helper deliberately uses 5 pt until an environment apply publishes settings.
 Use `environment doctor` for applied state. Set `provider = "borders"` to return
 to Borders, or `"disabled"` to remove managed focus. No automatic host switch.
 
@@ -58,7 +70,10 @@ product mutations remain guest-only.
 
 The fixed recipe builds the matching helper from the same source snapshot, uses
 a focus-only profile, runs real setup plan/apply, changes Catppuccin to Tokyo Night,
-and checks the same PID/start identity and canonical generation/accent. It sends
+and checks the same PID/start identity and canonical generation/accent. It then
+edits width from 5 to 2.5 pt, requires unapplied generation drift with unchanged
+runtime state, applies through `environment apply`, and checks the same PID/start,
+unchanged canonical theme and acknowledged width. This is not pixel proof. It sends
 SIGTERM to the exact owned job, checks that crash-only KeepAlive leaves it stopped,
 then requires explicit reconcile repair and a new acknowledged process identity. It boots
 out only the owned job, requires doctor failure, repairs through environment apply,
@@ -67,13 +82,17 @@ must show zero logical-write/disk-write deltas, with unchanged runtime-file
 identity/metadata/content. It then disables/re-enables
 and tears down through the product CLI.
 
-Last passed on 2026-10-18 at `0a499fff` (0.13.1-dev) in
-`setup-6454f824d1d8/verify-3eabc8ffc48e/drive-lean-01`, run from the mini's
-`macarchy-scratch/package-lean-focus-helper` worktree (as was packaged-lean).
-Stopped-job reconcile completed in 22.647 s (an earlier 5 s bound had failed; hence
-35 s). Over 306.060914 s: zero logical-write bytes, zero disk-write bytes and zero
-runtime-file replacements. Unrelated Borders ownership cases have injected tests.
-The report and per-command logs retain runtime identity and resulting state.
+Last passed on 2026-12-01 at the uncommitted outside-width slice over `bf37564`
+(0.18.2-dev), in this checkout's
+`setup-f30d82d29424/verify-1e1236d32323/drive-lean-01`. The profile edit alone
+reported generation drift and left runtime state unchanged. Environment apply
+changed 5 to 2.5 visible points in 0.788 s with the same PID/start and canonical
+theme; doctor acknowledged width. Stopped-job reconcile completed in 19.058 s.
+Over 306.020905 s: zero logical-write bytes, zero disk-write bytes and zero runtime
+file replacements. Disable/re-enable/teardown passed the bounded owned-removal
+contract below. Guest stopped/deleted; report, source/build and command logs remain.
+This does not prove rendered width or corner seams. Unrelated Borders ownership
+cases have injected tests; the historical packaged proof below is separate.
 
 The `packaged-lean` journey additionally builds all release products and runs the
 release archive smoke/rejection gates in that fresh guest. It copies the validated

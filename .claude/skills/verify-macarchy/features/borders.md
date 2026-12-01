@@ -9,10 +9,23 @@ Release packaging and the opt-in managed lifecycle (`--managed`) landed on
 motion/1/8/24 evidence below predates them. The 2026-10-18 re-run did not
 re-qualify the 8/24-window or motion cases.
 
+The 2026-12-01 outside-width slice attempted the one-window journey in
+`setup-81226d6069ef/verify-a50b2777e0ca/drive-borders-01` over `bf37564` plus
+uncommitted changes. Release CLI/helper and the fixture built, but the journey
+failed at environment plan: the fresh baseline lacks fzf, zoxide,
+zsh-autosuggestions and zsh-syntax-highlighting. No dependencies were installed,
+no fixture comparison/pixels or corner seams were verified; guest stopped/deleted.
+New geometry has focused guest tests and live width acknowledgement has the
+[lean lifecycle proof](lean.md), not new visual/parity acceptance.
+
 ## Sub-features
 
-- One reusable active outline: 6 pt accent stroke centered on the window edge,
-  corner radius from the window's native radius (9 pt fallback), transparent interior.
+- One reusable active outline: default 5 pt visible accent stroke fully outside
+  the focused window. Applied `[focus_ring] width` accepts finite 1–5 pt (fractional
+  values supported). The centreline radius is native radius + half the width
+  (9 pt native fallback), so the inner edge follows the window corner; interior
+  stays transparent. JankyBorders receives twice the visible width because its
+  round stroke is centred on the frame and ordered beneath it.
 - Same-app/cross-app focus, movement, resize, minimize/restore, close and fullscreen.
 - Real canonical theme activation/repaint, without native appearance consumers.
 - Physical footprint and CPU for renderer and system-wide WindowServer separately.
